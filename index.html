@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CLIMA SALÓN 202</title>
+<style>
+  *{box-sizing:border-box}
+  body{font-family:Arial,sans-serif;background:#f0f2f5;margin:0;padding:24px;text-align:center}
+  .tarjeta{background:#fff;max-width:380px;margin:auto;padding:28px;border-radius:18px;box-shadow:0 4px 14px rgba(0,0,0,.15)}
+  h1{margin:0 0 20px;font-size:26px}
+  .fila{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;margin:12px 0;border-radius:12px;background:#f5f5f5;font-size:20px;font-weight:bold;color:#999;transition:all .3s}
+  .led{width:46px;height:46px;border-radius:50%;background:#bbb;border:3px solid #999;transition:all .3s}
+  .fila.activa.verde{background:#eafaf1;color:#1e8449}
+  .fila.activa.verde .led{background:#2ecc71;border-color:#1e8449;box-shadow:0 0 22px 6px #2ecc71}
+  .fila.activa.rojo{background:#fdedec;color:#c0392b}
+  .fila.activa.rojo .led{background:#e74c3c;border-color:#c0392b;box-shadow:0 0 22px 6px #e74c3c}
+  #estado{margin-top:16px;font-size:14px;color:#777}
+</style>
+</head>
+<body>
+  <div class="tarjeta">
+    <h1>❄️ CLIMA SALÓN 202</h1>
+    <div id="on" class="fila verde"><span>ENCENDIDO</span><div class="led"></div></div>
+    <div id="off" class="fila rojo"><span>APAGADO</span><div class="led"></div></div>
+    <div id="estado">Conectando...</div>
+  </div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mqtt/5.10.1/mqtt.min.js"></script>
+<script>
+  const TOPIC = "salon202x7k9/clima/estado";   // igual que en la ESP32
+  const filaOn = document.getElementById("on");
+  const filaOff = document.getElementById("off");
+  const info = document.getElementById("estado");
+
+  function mostrar(estado){
+    filaOn.classList.toggle("activa", estado === "ON");
+    filaOff.classList.toggle("activa", estado === "OFF");
+    if (estado === "ON") info.textContent = "El clima está encendido";
+    else if (estado === "OFF") info.textContent = "El clima está apagado";
+    else info.textContent = "Dispositivo sin conexión";
+  }
+
+  const client = mqtt.connect("wss://broker.hivemq.com:8884/mqtt");
+  client.on("connect", () => { info.textContent = "Esperando datos..."; client.subscribe(TOPIC); });
+  client.on("message", (t, msg) => mostrar(msg.toString()));
+  client.on("offline", () => { filaOn.classList.remove("activa"); filaOff.classList.remove("activa"); info.textContent = "Sin conexión a internet"; });
+</script>
+</body>
+</html>
